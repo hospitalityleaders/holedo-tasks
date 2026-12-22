@@ -5,6 +5,7 @@ import type { TaskRuntimeSettings } from "@kan/shared";
 
 import { HoledoPublicShell } from "~/components/HoledoPublicShell";
 import { PageHead } from "~/components/PageHead";
+import { getHoledoMembersUrl } from "~/utils/holedo";
 import { DEFAULT_TASK_RUNTIME_SETTINGS } from "~/utils/task-settings";
 
 const fieldClass =
@@ -16,6 +17,7 @@ interface CompanyWorkspaceSummary {
   name: string;
   slug: string;
   ownerEmail: string;
+  holedoWorkspaceId: number | null;
   createdAt: string;
 }
 
@@ -50,6 +52,34 @@ const Field = ({
   </label>
 );
 
+const ConnectCompany = ({
+  onConnect,
+}: {
+  onConnect: (accountNumber: string) => Promise<void>;
+}) => {
+  const [accountNumber, setAccountNumber] = useState("");
+  return (
+    <span className="flex gap-2">
+      <input
+        aria-label="Holedo account number"
+        placeholder="Account number"
+        inputMode="numeric"
+        className="h-9 w-36 rounded-[2px] border border-[#d8dfe5] bg-white px-2 text-sm text-[#272e41]"
+        value={accountNumber}
+        onChange={(event) => setAccountNumber(event.target.value)}
+      />
+      <button
+        type="button"
+        disabled={!accountNumber}
+        onClick={() => void onConnect(accountNumber)}
+        className="h-9 rounded-[2px] bg-[var(--holedo-accent)] px-4 text-sm font-semibold text-white disabled:opacity-50"
+      >
+        Connect
+      </button>
+    </span>
+  );
+};
+
 export default function TasksAdminPage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -64,6 +94,7 @@ export default function TasksAdminPage() {
   const [ownerEmail, setOwnerEmail] = useState("");
   const [companies, setCompanies] = useState<CompanyWorkspaceSummary[]>([]);
   const [provisioning, setProvisioning] = useState(false);
+  const isManagedByHoledo = !!getHoledoMembersUrl();
 
   const loadSettings = async () => {
     const [settingsResponse, companiesResponse] = await Promise.all([
@@ -190,6 +221,24 @@ export default function TasksAdminPage() {
     } finally {
       setProvisioning(false);
     }
+  };
+
+  const connectCompany = async (publicId: string, accountNumber: string) => {
+    setMessage("");
+    const response = await fetch("/api/tasks-admin/company-workspaces", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        publicId,
+        holedoWorkspaceId: Number(accountNumber),
+      }),
+    });
+    const result = (await response.json()) as {
+      message?: string;
+      companies?: CompanyWorkspaceSummary[];
+    };
+    if (result.companies) setCompanies(result.companies);
+    setMessage(result.message ?? "Company workspace connected.");
   };
 
   if (checking) {
@@ -790,32 +839,38 @@ export default function TasksAdminPage() {
                 Company workspaces
               </h2>
               <p className="mt-3 text-[#8b969d]">
-                Provision one shared company workspace after its owner has
-                signed in once. Every member keeps their private workspace and
-                can belong to only one company workspace.
+                {isManagedByHoledo
+                  ? "A company workspace is created when the first person of a Holedo company account signs in. Connect a workspace that existed before to its account number."
+                  : "Provision one shared company workspace after its owner has signed in once. Every member keeps their private workspace and can belong to only one company workspace."}
               </p>
             </div>
             <div>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <Field
-                  label="Company name"
-                  value={companyName}
-                  onChange={setCompanyName}
-                />
-                <Field
-                  label="Owner email"
-                  value={ownerEmail}
-                  onChange={setOwnerEmail}
-                />
-              </div>
-              <button
-                type="button"
-                disabled={provisioning || !companyName || !ownerEmail}
-                onClick={() => void provisionCompany()}
-                className="mt-4 h-11 w-full rounded-[2px] bg-[var(--holedo-accent)] px-6 font-semibold text-white disabled:opacity-50"
-              >
-                {provisioning ? "Provisioning…" : "Provision company workspace"}
-              </button>
+              {!isManagedByHoledo && (
+                <>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <Field
+                      label="Company name"
+                      value={companyName}
+                      onChange={setCompanyName}
+                    />
+                    <Field
+                      label="Owner email"
+                      value={ownerEmail}
+                      onChange={setOwnerEmail}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={provisioning || !companyName || !ownerEmail}
+                    onClick={() => void provisionCompany()}
+                    className="mt-4 h-11 w-full rounded-[2px] bg-[var(--holedo-accent)] px-6 font-semibold text-white disabled:opacity-50"
+                  >
+                    {provisioning
+                      ? "Provisioning…"
+                      : "Provision company workspace"}
+                  </button>
+                </>
+              )}
               <div className="mt-5 divide-y divide-[#edf0f2] border-t border-[#edf0f2]">
                 {companies.length === 0 ? (
                   <p className="py-4 text-[#8b969d]">
@@ -831,6 +886,18 @@ export default function TasksAdminPage() {
                       <span className="text-sm text-[#7c8990]">
                         {company.ownerEmail}
                       </span>
+                      {isManagedByHoledo &&
+                        (company.holedoWorkspaceId ? (
+                          <span className="text-sm text-[#7c8990]">
+                            Holedo account {company.holedoWorkspaceId}
+                          </span>
+                        ) : (
+                          <ConnectCompany
+                            onConnect={(accountNumber) =>
+                              connectCompany(company.publicId, accountNumber)
+                            }
+                          />
+                        ))}
                     </div>
                   ))
                 )}

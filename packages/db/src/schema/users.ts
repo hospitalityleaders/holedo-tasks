@@ -27,6 +27,8 @@ export const users = pgTable("user", {
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
   stripeCustomerId: varchar("stripeCustomerId", { length: 255 }),
+  holedoCheckedAt: timestamp("holedoCheckedAt"),
+  holedoConfirmedAt: timestamp("holedoConfirmedAt"),
 }).enableRLS();
 
 export const usersRelations = relations(users, ({ many }) => ({

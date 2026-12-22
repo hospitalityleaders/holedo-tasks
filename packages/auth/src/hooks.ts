@@ -11,8 +11,14 @@ import * as userRepo from "@kan/db/repository/user.repo";
 import * as workspaceRepo from "@kan/db/repository/workspace.repo";
 import { createSubscriber, triggerSubscriberWorkflow } from "@kan/email";
 import { createLogger } from "@kan/logger";
-import { createS3Client, generateUID, getAvatarBucketName } from "@kan/shared";
+import {
+  createS3Client,
+  generateUID,
+  getAvatarBucketName,
+  isManagedByHoledo,
+} from "@kan/shared";
 
+import { syncHoledoCompany } from "./holedo-accounts";
 import { downloadImage } from "./utils";
 
 const log = createLogger("auth");
@@ -226,6 +232,15 @@ export function createDatabaseHooks(db: dbClient) {
         },
       },
     },
+    session: {
+      create: {
+        async after(session: { userId: string }) {
+          if (!isManagedByHoledo()) return;
+          const user = await userRepo.getById(db, session.userId);
+          if (user) await syncHoledoCompany(db, user);
+        },
+      },
+    },
   };
 }
 
@@ -233,6 +248,7 @@ export function createMiddlewareHooks(db: dbClient) {
   return {
     after: createAuthMiddleware(async (ctx) => {
       if (
+        !isManagedByHoledo() &&
         ctx.path === "/magic-link/verify" &&
         (ctx.query?.callbackURL as string | undefined)?.includes("type=invite")
       ) {

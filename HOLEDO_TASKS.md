@@ -81,11 +81,35 @@ library stores the secure session and provider relationship while the
 application owns its local workspace, board, list and card data. No Office,
 profile, calendar or other Holedo business data is read in this version.
 
+With OIDC configured, `/login` starts the Holedo sign-in directly. Its redirect
+URL in Keycloak is `https://tasks.holedo.com/api/auth/oauth2/callback/oidc`.
+
 After OIDC has been verified, set `NEXT_PUBLIC_ALLOW_CREDENTIALS` to `false` to
 disable the temporary administrator demo action. Each authenticated Holedo
-member receives a private personal workspace on first sign-in. A member can
-also belong to one company workspace, while their personal workspace remains
+member receives a private personal workspace on first sign-in, which remains
 private.
+
+## Company workspaces
+
+With `HOLEDO_API_URL` and `NEXT_PUBLIC_HOLEDO_MEMBERS_URL` set, companies and
+their members come from Holedo. Tasks reads `GET /rest/workspaces/me` with the
+member's access token at sign-in and every ten minutes after that, so the
+Keycloak client needs the `holedo` scope.
+
+- The first person of a paid company account to sign in creates its workspace;
+  colleagues join the same one. Tasks has no company creation, invitations or
+  member removal of its own.
+- Holedo administrators are administrators here. An administrator can set a
+  member to guest, who can only view.
+- Someone removed in Holedo loses the company workspace at the next check, and
+  gets their earlier membership back when they return.
+- When Holedo cannot be reached, members keep the access they had. Without an
+  answer for seven days, which only happens to API keys, the company access
+  stops until the member signs in again.
+- Sessions last 12 hours.
+
+A company workspace that existed before is connected to its Holedo account
+number at `/admin`; until then its members do not see it.
 
 ## Runtime presentation settings
 
@@ -94,7 +118,7 @@ change the public page copy, illustration copy, feature cards, navigation,
 fonts, independent navigation and hero colours, accent colour, SEO and social
 metadata, account destinations, legal labels and URLs, theme presentation and
 trusted header/footer code injection without rebuilding the image. It also
-provides the temporary demo entry point and company-workspace provisioning.
+provides the temporary demo entry point and the company workspaces.
 Settings are stored in PostgreSQL.
 
 ## Images

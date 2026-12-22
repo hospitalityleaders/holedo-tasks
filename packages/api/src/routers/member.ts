@@ -22,6 +22,7 @@ import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 import {
   assertCanManageMember,
   assertCanManageRole,
+  assertNotManagedByHoledo,
   assertPermission,
 } from "../utils/permissions";
 
@@ -47,6 +48,8 @@ export const memberRouter = createTRPCRouter({
     )
     .output(memberInviteResponseSchema)
     .mutation(async ({ ctx, input }) => {
+      assertNotManagedByHoledo();
+
       const userId = ctx.user?.id;
 
       if (!userId)
@@ -253,6 +256,8 @@ export const memberRouter = createTRPCRouter({
     )
     .output(z.object({ success: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
+      assertNotManagedByHoledo();
+
       const userId = ctx.user?.id;
 
       if (!userId)
@@ -448,6 +453,8 @@ export const memberRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      assertNotManagedByHoledo();
+
       const userId = ctx.user?.id;
 
       if (!userId)
@@ -655,6 +662,8 @@ export const memberRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      assertNotManagedByHoledo();
+
       const userId = ctx.user?.id;
 
       if (!userId)
@@ -885,6 +894,9 @@ export const memberRouter = createTRPCRouter({
 
       await assertCanManageMember(ctx.db, userId, workspace.id, member.id);
       await assertCanManageRole(ctx.db, userId, workspace.id, input.role);
+      if (input.role === "admin" || member.role === "admin") {
+        assertNotManagedByHoledo();
+      }
 
       // Get the workspace role to set roleId
       const workspaceRole = await permissionRepo.getRoleByWorkspaceIdAndName(

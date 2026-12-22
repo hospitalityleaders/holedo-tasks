@@ -17,6 +17,7 @@ import { useModal } from "~/providers/modal";
 import { usePopup } from "~/providers/popup";
 import { useWorkspace, WorkspaceProvider } from "~/providers/workspace";
 import { api } from "~/utils/api";
+import { getHoledoMembersUrl } from "~/utils/holedo";
 import { ChangePasswordFormConfirmation } from "~/views/settings/components/ChangePasswordConfirmation";
 import Button from "./Button";
 import Modal from "./modal";
@@ -144,7 +145,7 @@ export default function Dashboard({
         router.push(
           `/onboarding/select-plan?returnUrl=${encodeURIComponent(window.location.pathname)}`,
         );
-      } else {
+      } else if (!getHoledoMembersUrl()) {
         openModal("NEW_WORKSPACE", undefined, undefined, false);
       }
     }

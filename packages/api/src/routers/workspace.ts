@@ -18,7 +18,10 @@ import {
 } from "../schemas";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 import { createAvatarUrlResolver } from "../utils/avatarUrls";
-import { assertPermission } from "../utils/permissions";
+import {
+  assertNotManagedByHoledo,
+  assertPermission,
+} from "../utils/permissions";
 
 export const workspaceRouter = createTRPCRouter({
   all: protectedProcedure
@@ -297,6 +300,8 @@ export const workspaceRouter = createTRPCRouter({
     )
     .output(workspaceCreateResponseSchema)
     .mutation(async ({ ctx, input }) => {
+      assertNotManagedByHoledo();
+
       const userId = ctx.user?.id;
       const userEmail = ctx.user?.email;
 
@@ -461,6 +466,13 @@ export const workspaceRouter = createTRPCRouter({
           code: "NOT_FOUND",
         });
       await assertPermission(ctx.db, userId, workspace.id, "workspace:edit");
+      if (
+        workspace.kind === "company" &&
+        input.name !== undefined &&
+        input.name !== workspace.name
+      ) {
+        assertNotManagedByHoledo();
+      }
 
       if (input.slug) {
         const reservedOrPremiumWorkspaceSlug =
@@ -555,6 +567,7 @@ export const workspaceRouter = createTRPCRouter({
         });
       }
       await assertPermission(ctx.db, userId, workspace.id, "workspace:delete");
+      assertNotManagedByHoledo();
 
       if (env("NEXT_PUBLIC_KAN_ENV") === "cloud") {
         const subs = await subscriptionRepo.getByReferenceId(

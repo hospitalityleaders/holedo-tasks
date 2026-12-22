@@ -7,6 +7,8 @@ import { HiLockClosed } from "react-icons/hi2";
 
 import type { TaskRuntimeSettings } from "@kan/shared";
 
+import { getHoledoMembersUrl } from "~/utils/holedo";
+
 interface HoledoPublicShellProps {
   children: ReactNode;
   settings: TaskRuntimeSettings;
@@ -63,7 +65,8 @@ export function HoledoPublicShell({
     document.body.appendChild(script);
   }, []);
 
-  const primaryUrl = isAuthenticated ? "/boards" : settings.loginUrl;
+  const loginUrl = getHoledoMembersUrl() ? "/login" : settings.loginUrl;
+  const primaryUrl = isAuthenticated ? "/boards" : loginUrl;
   const primaryLabel = isAuthenticated ? "Open Tasks" : settings.loginLabel;
 
   return (

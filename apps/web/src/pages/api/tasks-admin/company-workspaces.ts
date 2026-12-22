@@ -3,10 +3,11 @@ import { z } from "zod";
 
 import { createDrizzleClient } from "@kan/db/client";
 import * as boardRepo from "@kan/db/repository/board.repo";
+import * as holedoRepo from "@kan/db/repository/holedo.repo";
 import * as listRepo from "@kan/db/repository/list.repo";
 import * as userRepo from "@kan/db/repository/user.repo";
 import * as workspaceRepo from "@kan/db/repository/workspace.repo";
-import { generateUID } from "@kan/shared/utils";
+import { generateUID, isManagedByHoledo } from "@kan/shared/utils";
 
 import { hasAdminSession, hasValidOrigin } from "~/server/tasks-admin";
 
@@ -20,6 +21,11 @@ const inputSchema = z.object({
     .transform((value) => value.toLowerCase()),
 });
 
+const connectSchema = z.object({
+  publicId: z.string().min(12),
+  holedoWorkspaceId: z.number().int().positive(),
+});
+
 const listCompanies = async () => {
   const workspaces = await workspaceRepo.getAllCompanyWorkspaces(db);
   return workspaces.map((workspace) => ({
@@ -27,6 +33,7 @@ const listCompanies = async () => {
     name: workspace.name,
     slug: workspace.slug,
     ownerEmail: workspace.members[0]?.email ?? "",
+    holedoWorkspaceId: workspace.holedoWorkspaceId,
     createdAt: workspace.createdAt,
   }));
 };
@@ -43,12 +50,34 @@ export default async function handler(
     return res.status(200).json(await listCompanies());
   }
 
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "GET, POST");
+  const method = isManagedByHoledo() ? "PATCH" : "POST";
+  if (req.method !== method) {
+    res.setHeader("Allow", `GET, ${method}`);
     return res.status(405).json({ message: "Method not allowed" });
   }
   if (!hasValidOrigin(req)) {
     return res.status(403).json({ message: "Invalid request origin" });
+  }
+
+  if (method === "PATCH") {
+    const input = connectSchema.safeParse(req.body);
+    if (!input.success) {
+      return res
+        .status(400)
+        .json({ message: "Enter the number of the Holedo company account" });
+    }
+    const { publicId, holedoWorkspaceId } = input.data;
+    if (await holedoRepo.isWorkspaceConnected(db, holedoWorkspaceId)) {
+      return res.status(409).json({
+        message: "That Holedo company account already has a workspace.",
+      });
+    }
+    if (!(await holedoRepo.connectWorkspace(db, publicId, holedoWorkspaceId))) {
+      return res
+        .status(404)
+        .json({ message: "That workspace is missing or already connected." });
+    }
+    return res.status(200).json({ companies: await listCompanies() });
   }
 
   const parsed = inputSchema.safeParse(req.body);

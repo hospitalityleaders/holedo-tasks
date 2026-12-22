@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 const getSession = vi.fn();
 vi.mock("@kan/auth/server", () => ({
   initAuth: vi.fn(() => ({ api: { getSession } })),
+  recheckHoledoCompany: vi.fn(),
 }));
 vi.mock("@kan/db/client", () => ({
   createDrizzleClient: vi.fn(() => ({})),

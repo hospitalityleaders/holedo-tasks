@@ -73,6 +73,7 @@ export const create = async (
     description?: string;
     plan?: "free" | "team" | "pro" | "enterprise";
     kind?: WorkspaceKind;
+    holedoWorkspaceId?: number;
   },
 ) => {
   const [workspace] = await db
@@ -87,6 +88,7 @@ export const create = async (
       }),
       ...(workspaceInput.plan && { plan: workspaceInput.plan }),
       kind: workspaceInput.kind ?? "company",
+      holedoWorkspaceId: workspaceInput.holedoWorkspaceId,
       cardPrefix: generateWorkspacePrefix(workspaceInput.name),
       cardCounter: 0,
     })
@@ -341,6 +343,7 @@ export const getAllCompanyWorkspaces = async (db: dbClient) => {
       publicId: true,
       name: true,
       slug: true,
+      holedoWorkspaceId: true,
       createdAt: true,
     },
     with: {

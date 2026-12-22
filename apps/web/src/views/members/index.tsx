@@ -30,6 +30,7 @@ import { usePopup } from "~/providers/popup";
 import { useWorkspace } from "~/providers/workspace";
 import { api } from "~/utils/api";
 import { getAvatarUrl } from "~/utils/helpers";
+import { getHoledoMembersUrl } from "~/utils/holedo";
 import { DeleteMemberConfirmation } from "./components/DeleteMemberConfirmation";
 import { EditMemberPermissionsModal } from "./components/EditMemberPermissionsModal";
 import { InviteMemberForm } from "./components/InviteMemberForm";
@@ -47,6 +48,7 @@ export default function MembersPage() {
   const { data: session } = authClient.useSession();
 
   const { canEditMember } = usePermissions();
+  const holedoMembersUrl = getHoledoMembersUrl();
 
   const utils = api.useUtils();
 
@@ -120,6 +122,12 @@ export default function MembersPage() {
     showSkeleton?: boolean;
     showPendingIcon?: boolean;
   }) => {
+    // Holedo decides who is an administrator of a company
+    const canChangeRole =
+      canEditMember &&
+      session?.user.id !== memberId &&
+      !(holedoMembersUrl && memberRole === "admin");
+
     const handleRoleChange = (newRole: "admin" | "member" | "guest") => {
       if (!memberPublicId) return;
 
@@ -202,12 +210,10 @@ export default function MembersPage() {
                   <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400 ring-1 ring-inset ring-emerald-500/20 sm:text-[11px]">
                     {memberRole &&
                       memberRole.charAt(0).toUpperCase() + memberRole.slice(1)}
-                    {canEditMember && session?.user.id !== memberId && (
-                      <HiChevronDown className="h-3 w-3" />
-                    )}
+                    {canChangeRole && <HiChevronDown className="h-3 w-3" />}
                   </span>
 
-                  {canEditMember && session?.user.id !== memberId && (
+                  {canChangeRole && (
                     <select
                       value={memberRole}
                       onChange={(e) =>
@@ -218,7 +224,9 @@ export default function MembersPage() {
                       disabled={updateRoleMutation.isPending}
                       className="absolute inset-0 h-full w-full cursor-pointer appearance-none border-none bg-transparent p-0 text-[10px] leading-none opacity-0 focus:outline-none focus-visible:outline-none sm:text-[11px]"
                     >
-                      <option value="admin">{t`Admin`}</option>
+                      {!holedoMembersUrl && (
+                        <option value="admin">{t`Admin`}</option>
+                      )}
                       <option value="member">{t`Member`}</option>
                       <option value="guest">{t`Guest`}</option>
                     </select>
@@ -249,15 +257,19 @@ export default function MembersPage() {
                           memberEmail ?? "",
                         ),
                     },
-                    {
-                      label: t`Remove member`,
-                      action: () =>
-                        openModal(
-                          "REMOVE_MEMBER",
-                          memberPublicId,
-                          memberEmail ?? "",
-                        ),
-                    },
+                    ...(holedoMembersUrl
+                      ? []
+                      : [
+                          {
+                            label: t`Remove member`,
+                            action: () =>
+                              openModal(
+                                "REMOVE_MEMBER",
+                                memberPublicId,
+                                memberEmail ?? "",
+                              ),
+                          },
+                        ]),
                   ]}
                   ariaLabel={t`Member options`}
                 >
@@ -323,13 +335,22 @@ export default function MembersPage() {
                 )}
               </>
             )}
-            <Button
-              onClick={() => openModal("INVITE_MEMBER")}
-              iconLeft={<HiOutlinePlusSmall className="h-4 w-4" />}
-              disabled={workspace.role !== "admin"}
-            >
-              {t`Invite`}
-            </Button>
+            {holedoMembersUrl ? (
+              workspace.kind === "company" &&
+              workspace.role === "admin" && (
+                <Button href={holedoMembersUrl}>
+                  {t`Manage people in Holedo`}
+                </Button>
+              )
+            ) : (
+              <Button
+                onClick={() => openModal("INVITE_MEMBER")}
+                iconLeft={<HiOutlinePlusSmall className="h-4 w-4" />}
+                disabled={workspace.role !== "admin"}
+              >
+                {t`Invite`}
+              </Button>
+            )}
           </div>
         </div>
 
