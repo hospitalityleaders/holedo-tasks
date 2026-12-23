@@ -10,6 +10,7 @@ import { useKeyboardShortcut } from "~/providers/keyboard-shortcuts";
 import { useModal } from "~/providers/modal";
 import { useWorkspace } from "~/providers/workspace";
 import { api } from "~/utils/api";
+import { getHoledoMembersUrl } from "~/utils/holedo";
 import CommandPallette from "./CommandPallette";
 import { Tooltip } from "./Tooltip";
 
@@ -170,7 +171,7 @@ export default function WorkspaceMenu({
                 </div>
               ))}
             </div>
-            {!hasCompanyWorkspace && (
+            {!hasCompanyWorkspace && !getHoledoMembersUrl() && (
               <div className="border-t-[1px] border-light-600 p-1 dark:border-dark-500">
                 <Menu.Item>
                   <button

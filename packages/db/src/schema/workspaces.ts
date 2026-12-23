@@ -54,6 +54,8 @@ export const workspaces = pgTable(
     description: text("description"),
     slug: varchar("slug", { length: 255 }).notNull().unique(),
     kind: workspaceKindEnum("kind").notNull().default("company"),
+    // The paid company account in Holedo that this workspace belongs to
+    holedoWorkspaceId: bigint("holedoWorkspaceId", { mode: "number" }).unique(),
     plan: workspacePlanEnum("plan").notNull().default("free"),
     showEmailsToMembers: boolean("showEmailsToMembers").notNull().default(true),
     weekStartDay: integer("weekStartDay").notNull().default(1),

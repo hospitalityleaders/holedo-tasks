@@ -4,7 +4,24 @@ import type { dbClient } from "@kan/db/client";
 import * as memberRepo from "@kan/db/repository/member.repo";
 import * as permissionRepo from "@kan/db/repository/permission.repo";
 import type { Permission, Role } from "@kan/shared";
-import { canManageRole, getDefaultPermissions } from "@kan/shared";
+import {
+  canManageRole,
+  getDefaultPermissions,
+  isManagedByHoledo,
+} from "@kan/shared";
+
+/**
+ * Assert companies and their members are managed in Tasks and not in Holedo
+ */
+export function assertNotManagedByHoledo(): void {
+  if (isManagedByHoledo()) {
+    throw new TRPCError({
+      message:
+        "Companies and their members are managed in the Holedo company account",
+      code: "FORBIDDEN",
+    });
+  }
+}
 
 /**
  * Get effective permissions for a member by combining role permissions with overrides

@@ -39,6 +39,10 @@ services:
       OIDC_CLIENT_SECRET: ""
       OIDC_DISCOVERY_URL: ""
 
+      # Holedo company accounts: who belongs to which company, and where they are managed.
+      HOLEDO_API_URL: "https://api.holedo.com"
+      NEXT_PUBLIC_HOLEDO_MEMBERS_URL: "https://app.tmr.holedo.com/recruiters/new"
+
       LOG_LEVEL: "info"
       REDIS_URL: ""
 

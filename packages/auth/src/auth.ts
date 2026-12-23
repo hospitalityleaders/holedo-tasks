@@ -5,6 +5,7 @@ import { env } from "next-runtime-env";
 import type { dbClient } from "@kan/db/client";
 import * as schema from "@kan/db/schema";
 import { sendEmail } from "@kan/email";
+import { isManagedByHoledo } from "@kan/shared";
 
 import { createDatabaseHooks, createMiddlewareHooks } from "./hooks";
 import { createPlugins } from "./plugins";
@@ -27,8 +28,13 @@ export const initAuth = (db: dbClient) => {
       },
     }),
     session: {
-      expiresIn: 60 * 60 * 24 * 30, // 30 days
-      updateAge: 60 * 60 * 24 * 2, // Update session expiry every 48 hours if user is active
+      ...(isManagedByHoledo()
+        ? // 12 hours without extension, as in the other Holedo applications
+          { expiresIn: 60 * 60 * 12, updateAge: 60 * 60 * 12 }
+        : {
+            expiresIn: 60 * 60 * 24 * 30, // 30 days
+            updateAge: 60 * 60 * 24 * 2, // Update session expiry every 48 hours if user is active
+          }),
       freshAge: 0,
     },
     ...(env("DISABLE_RATE_LIMIT") === "true"

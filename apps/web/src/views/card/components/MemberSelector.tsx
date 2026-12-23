@@ -8,6 +8,7 @@ import { useModal } from "~/providers/modal";
 import { usePopup } from "~/providers/popup";
 import { api } from "~/utils/api";
 import { invalidateCard } from "~/utils/cardInvalidation";
+import { getHoledoMembersUrl } from "~/utils/holedo";
 
 interface MemberSelectorProps {
   cardPublicId: string;
@@ -111,7 +112,9 @@ export default function MemberSelector({
               workspaceMemberPublicId: member.key,
             });
           }}
-          handleCreate={disabled ? undefined : handleInviteMember}
+          handleCreate={
+            disabled || getHoledoMembersUrl() ? undefined : handleInviteMember
+          }
           createNewItemLabel={t`Invite member`}
           ariaLabel={t`Members`}
           disabled={disabled}
